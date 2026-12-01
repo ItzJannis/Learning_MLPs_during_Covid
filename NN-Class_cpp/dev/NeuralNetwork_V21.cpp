@@ -1,0 +1,696 @@
+#include <iostream>
+#include <vector>
+#include <random>
+#include <cstdlib>
+#include <cmath>
+using namespace std;
+
+
+
+default_random_engine generator;
+uniform_real_distribution<double> distributionDoubleZeroOne(0.0001,0.9999);
+uniform_real_distribution<double> distributionDoublePlusMinusOne(-0.9999,0.9999);
+uniform_int_distribution<double>  distributionInt(0,3);
+double randomDoubleZeroOne()      { return distributionDoubleZeroOne(generator); }
+double randomDoublePlusMinusOne() { return distributionDoublePlusMinusOne(generator); }
+double randomInt()                { return distributionInt(generator); }
+
+
+
+template <typename T>
+struct Matrix {
+  int rows, cols;            //matrix' size
+  vector< vector<T> > data;  //"real" matrix
+
+  //default constructor creates 1 by 1 matrix with 0 in it
+  Matrix():
+  rows(1), cols(1) {
+    for(int i=0; i<rows; ++i) {
+      vector<T> initVec;
+      data.push_back(initVec);
+      for(int j=0; j<cols; ++j)
+        data[i].push_back(0);
+    }
+  }
+
+  //constructor creates r by c matrix with 0's in it
+  Matrix(int r, int c):
+  rows(r), cols(c) {
+    for(int i=0; i<rows; ++i) {
+      vector<T> initVec;
+      data.push_back(initVec);
+      for(int j=0; j<cols; ++j)
+        data[i].push_back(0);
+    }
+  }
+
+
+  //filling matrix with random values from I=]-1;1[
+  void randomize() {
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] = (T)randomDoubleZeroOne();
+  }
+
+
+  //clones a matrix and returns a copy
+  static Matrix clone(const Matrix& M) {
+    Matrix m(M.rows, M.cols);
+    for(int i=0; i<m.rows; ++i) for(int j=0; j<m.cols; ++j)
+      m.data[i][j] = M.data[i][j];
+    return m;
+  }
+
+
+  //transposes the matrix rows => columns i.e. [1][2] => [2][1]
+  static Matrix transpose(const Matrix& M) {
+    Matrix m(M.cols, M.rows);
+    for(int i=0; i<m.rows; ++i) for(int j=0; j<m.cols; ++j)
+      m.data[i][j] = M.data[j][i];
+    return m;
+  }
+
+  //prints the data into the terminal
+  void print() const {
+    cout << "data =\n{" << endl;
+    for(int i=0; i<rows; ++i) {
+      cout << " [";
+      for(int j=0; j<cols; ++j)
+        cout << " " << data[i][j] << ",";
+      cout << " ]," << endl;
+    }
+    cout << "}" << endl;
+  }
+
+  //adds a number to each element of the matrix directly
+  void addNumber(const T& n) {
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] += n;
+  }
+  void operator += (const T& n) { addNumber(n); }
+
+  //adds a number to each element of the matrix
+  //returns the resulting matrix without changing the original
+  static Matrix addNumber(const Matrix& M, const T& n) {
+    Matrix m(M.rows, M.cols);
+    for(int i=0; i<M.rows; ++i) for(int j=0; j<M.cols; ++j)
+      m.data[i][j] = M.data[i][j] + n;
+    return m;
+  }
+  Matrix operator + (const T& n) { return Matrix::addNumber(*this,n); }
+
+  //subtracts a number to each element of the matrix directly
+  void subtractNumber(const T& n) {
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] -= n;
+  }
+  void operator -= (const T& n) { subtractNumber(n); }
+
+  //subtracts a number to each element of the matrix
+  //returns the resulting matrix without changing the original
+  static Matrix subtractNumber(const Matrix& M, const T& n) {
+    Matrix m(M.rows, M.cols);
+    for(int i=0; i<M.rows; ++i) for(int j=0; j<M.cols; ++j)
+      m.data[i][j] = M.data[i][j] - n;
+    return m;
+  }
+  Matrix operator - (const T& n) { return Matrix::subtractNumber(*this,n); }
+
+  //adds another matrix elementwise to the matrix directly
+  void addMatrix(const Matrix& M) {
+    if (rows != M.rows || cols != M.cols) {
+      cout << "columns and rows of A must match columns and rows of B." << endl;
+      return;
+    }
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] += M.data[i][j];
+  }
+  void operator += (const Matrix& M) { addMatrix(M); }
+
+  //adds another matrix elementwise to the matrix
+  //returns the resulting matrix without changing the original
+  static Matrix addMatrix(const Matrix& A, const Matrix& B) {
+    Matrix m(A.rows, A.cols);
+    if (A.rows != B.rows || A.cols != B.cols) {
+      cout << "columns and rows of A must match columns and rows of B." << endl;
+      return m;
+    }
+    for(int i=0; i<A.rows; ++i) for(int j=0; j<A.cols; ++j)
+      m.data[i][j] = A.data[i][j] + B.data[i][j];
+    return m;
+  }
+  Matrix operator + (const Matrix& M) { return Matrix::addMatrix(*this,M); }
+
+  //subtracts another matrix elementwise directly to the matrix
+  //returns the resulting matrix without changing the original
+  void subtractMatrix(const Matrix& M) {
+    if (rows != M.rows || cols != M.cols) {
+      cout << "columns and rows of A must match columns and rows of B." << endl;
+      return;
+    }
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] -= M.data[i][j];
+  }
+  void operator -= (const Matrix& M) { subtractMatrix(M); }
+
+  //subtracts another matrix elementwise to the matrix
+  //returns the resulting matrix without changing the original
+  static Matrix subtractMatrix(const Matrix& A, const Matrix& B) {
+    Matrix m(A.rows, A.cols);
+    if (A.rows != B.rows || A.cols != B.cols) {
+      cout << "columns and rows of A must match columns and rows of B." << endl;
+      return m;
+    }
+    for(int i=0; i<A.rows; ++i) for(int j=0; j<A.cols; ++j)
+      m.data[i][j] = A.data[i][j] - B.data[i][j];
+    return m;
+  }
+  Matrix operator - (const Matrix& M) { return Matrix::subtractMatrix(*this,M); }
+
+  //multiplies each element of the matrix with a number directly
+  void scaleByNumber(const T& n) {
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] *= n;
+  }
+  void operator *= (const T& n) { scaleByNumber(n); }
+
+  //multiplies each element of the matrix with a number
+  //returns the resulting matrix without changing the original
+  static Matrix scaleByNumber(const Matrix& M, const T& n) {
+    Matrix m(M.rows, M.cols);
+    for(int i=0; i<M.rows; ++i) for(int j=0; j<M.cols; ++j)
+      m.data[i][j] = M.data[i][j] * n;
+    return m;
+  }
+  Matrix operator * (const T& n) { return Matrix::scaleByNumber(*this,n); }
+
+  //multiplies the matrix with another elementwise directly
+  void scaleByMatrix(const Matrix& M) {
+    if (rows != M.rows || cols != M.cols) {
+      cout << "columns and rows of this must match columns and rows of M." << endl;
+      return;
+    }
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] *= M.data[i][j];
+  }
+  void operator *= (const Matrix& M) { scaleByMatrix(M); }
+
+  //multiplies the matrix with another elementwise
+  //returns the resulting matrix without changing the original
+  static Matrix scaleByMatrix(const Matrix& A, const Matrix& B) {
+    Matrix m(A.rows, A.cols);
+    if (A.rows != B.rows || A.cols != B.cols) {
+      cout << "columns and rows of A must match columns and rows of B." << endl;
+      return m;
+    }
+    for(int i=0; i<m.rows; ++i) for(int j=0; j<m.cols; ++j)
+        m.data[i][j] = A.data[i][j] * B.data[i][j];
+    return m;
+  }
+  Matrix operator * (const Matrix& M) { return Matrix::scaleByMatrix(*this,M); }
+
+  //divides each element of the matrix by a number directly
+  void divideByNumber(const T& n) {
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] /= n;
+  }
+  void operator /= (const T& n) { divideByNumber(n); }
+
+  //divides each element of the matrix by a number
+  //returns the resulting matrix without changing the original
+  static Matrix divideByNumber(const Matrix& M, const T& n) {
+    Matrix m(M.rows, M.cols);
+    for(int i=0; i<M.rows; ++i) for(int j=0; j<M.cols; ++j)
+      m.data[i][j] = M.data[i][j] / n;
+    return m;
+  }
+  Matrix operator / (const T& n) { return Matrix::divideByNumber(*this,n); }
+
+  //divides each element of the matrix by another elementwise directly
+  void divideByMatrix(const Matrix& M) {
+    if (rows != M.rows || cols != M.cols) {
+      cout << "columns and rows of this must match columns and rows of M." << endl;
+      return;
+    }
+    for(int i=0; i<rows; ++i) for(int j=0; j<cols; ++j)
+      data[i][j] /= M.data[i][j];
+  }
+  void operator /= (const Matrix& M) { divideByMatrix(M); }
+
+  //divides each element of the matrix by another elementwise
+  //returns the resulting matrix without changing the original
+  static Matrix divideByMatrix(const Matrix& A, const Matrix& B) {
+    Matrix m(A.rows, A.cols);
+    if (A.rows != B.rows || A.cols != B.cols) {
+      cout << "columns and rows of A must match columns and rows of B." << endl;
+      return m;
+    }
+    for(int i=0; i<m.rows; ++i) for(int j=0; j<m.cols; ++j)
+      m.data[i][j] = A.data[i][j] / B.data[i][j];
+    return m;
+  }
+  Matrix operator / (const Matrix& M) { return Matrix::divideByMatrix(*this,M); }
+
+  //performs "real" matrix multiplication of two matricies
+  //returns the resulting matrix without changing the originals
+  static Matrix matMultiply(const Matrix& A, const Matrix& B) {
+    Matrix m(A.rows, B.cols);
+    if (A.cols != B.rows) {
+      cout << "columns of A must match rows of B." << endl;
+      return m;
+    }
+    for(int i=0; i<m.rows; ++i) for(int j=0; j<m.cols; ++j) {
+      T sum = 0;
+      for(int k=0; k<A.cols; ++k)
+        sum += A.data[i][k] * B.data[k][j];
+      m.data[i][j] = sum;
+    }
+    return m;
+  }
+
+  //converts a 1d vector to a matrix without changing the original
+  static Matrix fromVector(const vector<T>& vec) {
+    Matrix m(vec.size(), 1);
+    for(int i=0; i<vec.size(); ++i)
+      m.data[i][0] = vec[i];
+    return m;
+  }
+
+  //converts a matrix to a 1d vector without changing the original
+  static vector<T> toVector(const Matrix& M) {
+    vector<T> vec;
+    for(int i=0; i<M.rows; ++i) for(int j=0; j<M.cols; ++j)
+      vec.push_back(M.data[i][j]);
+    return vec;
+  }
+};
+
+
+class NeuralNetwork {
+  //stores number of nodes per layer => whole structer
+  vector<int> numNodes;
+  //number of layers (inputs are not counted)
+  int layers;
+  //stores values/outputs , weights and biases of each layer
+  mutable vector<Matrix<double> > values, weights, biases;
+
+  //activation functions
+  double alpha(const double& x, const string& function) const {
+    if(function == "sigmoid") return 1/(1+exp(-x));     //f(x) = 1/(1+e^(-x))
+    if(function == "tanh")    return 2/(1+exp(-2*x))-1; //f(x) = 2/(1+e^(-2x))-1
+    cout << function << " is not a valid activation function" << endl;
+    return 0;
+  }
+
+  //activation functions' derivative
+  double dAlpha(const double& y, const string& function) const {
+    if(function == "sigmoid") return y*(1-y);      //f(x) = x*(1-x)
+    if(function == "tanh")    return 1-(pow(y,2)); //f(x) = 1/x^2
+    cout << function << " is not a valid activation function" << endl;
+    return 0;
+  }
+
+  public:
+    //rate of changes per tweak => pick a number out of I=]0;infinity[ (only <1 is useful)
+    //(the smaller the learning rate the finer the changes)
+    double learningRate;
+    //chance of mutation for each value
+    double mutationRate;
+    //range of mutations
+    double mutationRange;
+    //stores which activation function is used by their name
+    string activationFunction;
+
+    //constructor creates based on a vector as structure template
+    NeuralNetwork(const vector<int>& nodeVec):
+    numNodes(nodeVec) {
+      layers = numNodes.size()-1;
+      activationFunction = "sigmoid";
+      learningRate = 0.1;
+      mutationRate = 0.1;
+      mutationRange = 0.1;
+      for(int i=0; i<layers; ++i) {
+        weights.push_back(Matrix<double>(numNodes[i+1], numNodes[i]));
+        weights[i].randomize();
+        biases.push_back(Matrix<double>(numNodes[i+1], 1));
+        biases[i].randomize();
+      }
+    }
+
+    //f(x) = e^x/e^[sum] => [sum] = sum of all outputs
+    static vector<double> softmaxFunction(const vector<double>& V) {
+      double sum = 0;
+      vector<double> v;
+      for(int i=0; i<V.size(); ++i)
+        sum += V[i];
+      for(int i=0; i<V.size(); ++i) {
+        double x = exp(V[i])/exp(sum);
+        v.push_back(x);
+      }
+      return v;
+    }
+
+    //uses to convert outputs to percentage chances for classification
+    static vector<double> convertOutputsToChances(const vector<double>& outputs) {
+      vector<double> chances;
+      chances = NeuralNetwork::softmaxFunction(outputs);
+      return chances;
+    }
+
+    //feeds inputs into neural network and calculates outputs
+    vector<double> feedForward(const vector<double>& inputVec) const {
+      values.clear();
+      values.push_back(Matrix<double>::fromVector(inputVec));
+      //looping through each layer
+      for(int i=1; i<layers+1; ++i) {
+        //calculating layer's values with weighted sum + bias
+        values.push_back(Matrix<double>::matMultiply(weights[i-1], values[i-1]));
+        values[i] += biases[i-1];
+        //feeding each value through ativation function
+        for(int j=0; j<values[i].rows; ++j) for(int k=0; k<values[i].cols; ++k)
+          values[i].data[j][k] = alpha(values[i].data[j][k], activationFunction);
+      }
+      //outputs of output layer = guess of the NeuralNetwork for the given inputs
+      return Matrix<double>::toVector(values[layers]);
+    }
+
+    //trains the neural network by supervised learning
+    void train(const vector<double>& inputVec, const vector<double>& targetVec) const {
+      feedForward(inputVec);
+      Matrix<double> targetMat = Matrix<double>::fromVector(targetVec);
+      //stores error per layer
+      vector<Matrix<double> > errors;
+      for(int i=0; i<layers; ++i)
+        errors.push_back(Matrix<double>());
+      //going through the NN layers backwards for optimizing weights and biases
+      for(int i=layers; i>0; --i) {
+        //transposing the weights because of backpropagation
+        Matrix<double> weights_t = Matrix<double>::transpose(weights[i]);
+        //calculating the layer's error
+        errors[i-1] = (i == layers ? (targetMat - values[i]) : Matrix<double>::matMultiply(weights_t, errors[i]));
+        Matrix<double> gradient = values[i];
+        //feeding each element in dirivative of activation function
+        for(int j=0; j<gradient.rows; ++j) for(int k=0; k<gradient.cols; ++k)
+          gradient.data[j][k] = dAlpha(gradient.data[j][k], activationFunction);
+        //scaling gradient proportional to their error and by the learning rate
+        gradient *= errors[i-1] * learningRate;
+        //transposing the values because of backpropagation and calculating the changes
+        Matrix<double> values_t     = Matrix<double>::transpose(values[i-1]);
+        Matrix<double> deltaWeights = Matrix<double>::matMultiply(gradient, values_t);
+        weights[i-1] += deltaWeights; //tweaking weights
+        biases[i-1]  += gradient;     //tweaking biases
+      }
+    }
+
+    //calculates total error of a neural network by adding up output errors for each input and target
+    double totalErrorCalc(const vector< vector<double> >& inputs, const vector< vector<double> >& targets) {
+      double totalError = 0;
+      for(int i=0; i<inputs.size(); ++i) {
+        vector<double> nnGuess = feedForward(inputs[i]);
+        double outputError = 0;
+        for(int j=0; j<targets[i].size(); ++j)
+          outputError += abs(targets[i][j] - nnGuess[j]);
+        totalError += outputError;
+      }
+      return totalError;
+    }
+
+    //finds the two best neural networks for a population by comparing the total errors
+    static vector<NeuralNetwork> findParents(const vector<NeuralNetwork*>& population,
+                                             const vector< vector<double> >& inputs,
+                                             const vector< vector<double> >& targets) {
+      NeuralNetwork dad = *population[0];
+      NeuralNetwork mom = *population[1];
+      double errorDad = dad.totalErrorCalc(inputs, targets);
+      double errorMom = mom.totalErrorCalc(inputs, targets);
+      if(errorMom < errorDad) {
+        NeuralNetwork swap = dad;
+        dad = mom;
+        mom = swap;
+      }
+      for(int i=2; i<population.size(); ++i) {
+        double errorDad = dad.totalErrorCalc(inputs, targets);
+        double errorMom = mom.totalErrorCalc(inputs, targets);
+        double errorCurrent = population[i]->totalErrorCalc(inputs, targets);
+        if(errorCurrent < errorDad) {
+          mom = dad;
+          dad = *population[i];
+        }
+        else if(errorCurrent < errorMom) mom = *population[i];
+      }
+      vector<NeuralNetwork> parents;
+      parents.push_back(dad);
+      parents.push_back(mom);
+      return parents;
+    }
+
+    //creates a new neural network with weights and biases equal to the mean values of the two "parents"
+    static NeuralNetwork crossover(const NeuralNetwork& A, const NeuralNetwork& B) {
+      NeuralNetwork AB(A.numNodes);
+      AB.activationFunction = A.activationFunction;
+      for(int i=0; i<AB.weights.size(); ++i) for(int j=0; j<AB.weights[i].rows; ++j) for(int k=0; k<AB.weights[i].cols; ++k)
+        AB.weights[i].data[j][k] = (A.weights[i].data[j][k] + B.weights[i].data[j][k]) / 2;
+      for(int i=0; i<AB.biases.size(); ++i) for(int j=0; j<AB.biases[i].rows; ++j) for(int k=0; k<AB.biases[i].cols; ++k)
+        AB.biases[i].data[j][k] = (A.biases[i].data[j][k] + B.biases[i].data[j][k]) / 2;
+      return AB;
+    }
+
+    //mutates a neural network's weights and biases by adding/subtracting a random value
+    void mutate() {
+      for(int i=0; i<weights.size(); ++i) for(int j=0; j<weights[i].rows; ++j) for (int k=0; k<weights[i].cols; ++k) {
+          double rD = randomDoublePlusMinusOne();
+          if(rD < mutationRate) weights[i].data[j][k] += mutationRange*randomDoublePlusMinusOne();
+        }
+      for(int i=0; i<biases.size(); ++i) for(int j=0; j<biases[i].rows; ++j) for (int k=0; k<biases[i].cols; ++k) {
+          double rD = randomDoublePlusMinusOne();
+          if(rD < mutationRate) biases[i].data[j][k] += mutationRange*randomDoublePlusMinusOne();
+        }
+    }
+
+    //returns a new population based on the two best neural networks of an existing population without chaning it
+    static vector<NeuralNetwork*> evolveNextGeneration(vector<NeuralNetwork*>& population,
+                                                       const vector<NeuralNetwork>& parents,
+                                                       const double mutateRate,
+                                                       const double mutateRange) {
+      vector<NeuralNetwork*> nextGeneration;
+      for(int i=0; i<population.size(); ++i) {
+        nextGeneration.push_back(population[i]);
+        *nextGeneration[i] = NeuralNetwork::crossover(parents[0], parents[1]);
+        nextGeneration[i]->mutationRate = mutateRate;
+        nextGeneration[i]->mutationRange = mutateRange;
+        nextGeneration[i]->mutate();
+      }
+      return nextGeneration;
+    }
+};
+
+
+
+vector<int> nnSetup;
+vector< vector<double> > nnInput, nnTarget;
+vector<NeuralNetwork*> currentPopulation;
+vector<NeuralNetwork> currentParents;
+int trainSessions, trainCycles, populationSize, generations, debugOutputs;
+double lRate, mRate, mRange;
+bool continueTraining = true;
+bool continueEvolution = true;
+
+
+void xorProblem() {
+  nnSetup.clear();
+  nnSetup.push_back(2);
+  nnSetup.push_back(4);
+  nnSetup.push_back(2);
+  nnSetup.push_back(1);
+  cout << "initialized xor problem" << endl;
+  for(int i=0; i<4; ++i) {
+    vector<double> tempVec;
+    nnInput.push_back(tempVec);
+    nnTarget.push_back(tempVec);
+  }
+  nnInput[0].push_back(0.0); nnInput[0].push_back(0.0);     nnTarget[0].push_back(0.0);
+  nnInput[1].push_back(0.0); nnInput[1].push_back(1.0);     nnTarget[1].push_back(1.0);
+  nnInput[2].push_back(1.0); nnInput[2].push_back(0.0);     nnTarget[2].push_back(1.0);
+  nnInput[3].push_back(1.0); nnInput[3].push_back(1.0);     nnTarget[3].push_back(0.0);
+}
+
+
+void testProblem() {
+  nnSetup.clear();
+  nnSetup.push_back(3);
+  nnSetup.push_back(12);
+  nnSetup.push_back(12);
+  nnSetup.push_back(8);
+  nnSetup.push_back(1);
+  cout << "initialized test problem" << endl;
+  for(int i=0; i<11; ++i) {
+    vector<double> tempVec;
+    nnInput.push_back(tempVec);
+    nnTarget.push_back(tempVec);
+  }
+
+  nnInput[0].push_back(0.0); nnInput[0].push_back(0.0); nnInput[0].push_back(0.0);
+  nnTarget[0].push_back(0.0);
+
+  nnInput[1].push_back(0.0); nnInput[1].push_back(0.0); nnInput[1].push_back(1.0);
+  nnTarget[1].push_back(0.333333);
+  nnInput[2].push_back(0.0); nnInput[2].push_back(1.0); nnInput[2].push_back(0.0);
+  nnTarget[2].push_back(0.333333);
+  nnInput[3].push_back(1.0); nnInput[3].push_back(0.0); nnInput[3].push_back(0.0);
+  nnTarget[3].push_back(0.333333);
+
+  nnInput[4].push_back(0.0); nnInput[4].push_back(1.0); nnInput[4].push_back(1.0);
+  nnTarget[4].push_back(0.666666);
+  nnInput[5].push_back(1.0); nnInput[5].push_back(0.0); nnInput[5].push_back(1.0);
+  nnTarget[5].push_back(0.666666);
+
+  nnInput[6].push_back(0.0); nnInput[6].push_back(1.0); nnInput[6].push_back(1.0);
+  nnTarget[6].push_back(0.666666);
+  nnInput[7].push_back(1.0); nnInput[7].push_back(1.0); nnInput[7].push_back(0.0);
+  nnTarget[7].push_back(0.666666);
+
+  nnInput[8].push_back(1.0); nnInput[8].push_back(0.0); nnInput[8].push_back(1.0);
+  nnTarget[8].push_back(0.666666);
+  nnInput[9].push_back(1.0); nnInput[9].push_back(1.0); nnInput[9].push_back(0.0);
+  nnTarget[9].push_back(0.666666);
+
+  nnInput[10].push_back(1.0); nnInput[10].push_back(1.0); nnInput[10].push_back(1.0);
+  nnTarget[10].push_back(1.0);
+}
+
+
+void initSetupData() {
+  nnInput.clear();
+  nnTarget.clear();
+  cout << "Which problem do you want to solve?\nchoose from:" << endl;
+  cout << "xor (0)" << endl;
+  cout << "test (1)" << endl;
+  int problemChoice;
+  cin >> problemChoice;
+  switch (problemChoice) {
+    case 0: xorProblem();  break;
+    case 1: testProblem(); break;
+  }
+}
+
+
+void initTraining() {
+  cout << "How many training sessions do you want the nn to have?" << endl;
+  cin >> trainSessions;
+  cout << "How often do you want the nn to be trained per Session?" << endl;
+  cin >> trainCycles;
+  cout << "Which learning rate do you want the nn to be trained with?" << endl;
+  cin >> lRate;
+}
+
+
+void checkContinueTraining() {
+  cout << "Do you want to train the NN again? (y/n)" << endl;
+  char answer;
+  cin >> answer;
+  continueTraining = false;
+  if(answer == 'y') continueTraining = true;
+}
+
+
+void initPopulation() {
+  cout << "How big do you want one population to be? (min. 2)" << endl;
+  cin >> populationSize;
+}
+
+
+void initEvolution() {
+  cout << "How many generations do you want to be evolved? (min. 1)" << endl;
+  cin >> generations;
+  cout << "Which mutation rate do you want the population to be evolved with?" << endl;
+  cin >> mRate;
+  cout << "Which mutation range do you want the population to be evolved with?" << endl;
+  cin >> mRange;
+  cout << "How many 'debug outputs' do you want to be printed out? (min. 1)" << endl;
+  cin >> debugOutputs;
+}
+
+
+void checkContinueEvolution() {
+  cout << "Do you want to evolve the population again? (y/n)" << endl;
+  char answer;
+  cin >> answer;
+  continueEvolution = false;
+  if(answer == 'y') continueEvolution = true;
+}
+
+
+void guessNN(const NeuralNetwork& NN, const vector<double>& input) {
+  vector<double> nnGuess = NN.feedForward(input);
+  cout << "nnGuess = [";
+  for(int i=0; i<nnGuess.size(); ++i)
+    cout << nnGuess[i] << ", ";
+  cout << "]\n";
+}
+
+
+void trainNN(const NeuralNetwork& NN) {
+  cout << "wait for training..." << endl;
+  for(int i=0; i<trainSessions; ++i) for(int j=0; j<trainCycles; ++j) {
+    int rInt = randomInt();
+    NN.train(nnInput[rInt], nnTarget[rInt]);
+  }
+  cout << "nn trained in " << trainSessions
+       << " sessions by " << trainCycles
+       << " cycles with learning rate of " << NN.learningRate
+       << ":" << endl;
+}
+
+
+void trainChosen() {
+  NeuralNetwork nn(nnSetup);
+  cout << "neural network created" << endl;
+  while(continueTraining){
+    initTraining();
+    nn.learningRate = lRate;
+    cout << "before training:" << endl;
+    for(int i=0; i<nnInput.size(); ++i)
+      guessNN(nn, nnInput[i]);
+    trainNN(nn);
+    for(int i=0; i<nnInput.size(); ++i)
+      guessNN(nn, nnInput[i]);
+    checkContinueTraining();
+  }
+}
+
+
+void evolveChosen() {
+  initPopulation();
+  for(int i=0; i<populationSize; ++i)
+    currentPopulation.push_back(new NeuralNetwork(nnSetup));
+  cout << "population created" << endl;
+  while(continueEvolution) {
+    initEvolution();
+    for(int i=0; i<generations; ++i) {
+      currentParents = NeuralNetwork::findParents(currentPopulation, nnInput, nnTarget);
+      currentPopulation = NeuralNetwork::evolveNextGeneration(currentPopulation, currentParents, mRate, mRange);
+      if(debugOutputs!=0) if(i%(generations / debugOutputs) == 0)
+        for(int i=0; i<nnInput.size(); ++i)
+          guessNN(currentParents[0], nnInput[i]);
+    cout << "generation " << i+1 << " evolved"<<endl;
+    }
+    for(int i=0; i<nnInput.size(); ++i)
+      guessNN(currentParents[0], nnInput[i]);
+    checkContinueEvolution();
+  }
+}
+
+
+int main() {
+  cout << "\n\n";
+
+  initSetupData();
+  char trainOrEvolve;
+  cout << "Do you want to train (t) a neural network or to evolve (e) one?" << endl;
+  cin >> trainOrEvolve;
+
+  if(trainOrEvolve == 't') trainChosen();
+  if(trainOrEvolve == 'e') evolveChosen();
+
+  cout << "\n\n";
+  return 0;
+}

@@ -1,0 +1,13 @@
+#BlueJ class context
+comment0.target=NeuralNetwork
+comment1.params=nI\ nH\ nO
+comment1.target=NeuralNetwork(int,\ int,\ int)
+comment2.params=x
+comment2.target=double\ alpha(double)
+comment3.params=y
+comment3.target=double\ dAlpha(double)
+comment4.params=inputArr
+comment4.target=double[]\ feedForward(double[])
+comment5.params=inputArr\ targetArr
+comment5.target=void\ train(double[],\ double[])
+numComments=6
